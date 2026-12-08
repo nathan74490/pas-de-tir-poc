@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Cible de biathlon touchée : le volet blanc est remonté et masque le
+       disque noir. Même dimensions que la cible non touchée (rayon = 50). -->
+  <defs>
+    <linearGradient id="flap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#F4F5F6"/>
+      <stop offset="1" stop-color="#DADDE0"/>
+    </linearGradient>
+  </defs>
+  <!-- Découpe de la plaque (liseré sombre visible autour du volet) -->
+  <circle cx="50" cy="50" r="50" fill="#9A9A9A"/>
+  <circle cx="50" cy="50" r="48.5" fill="#2A2A2A"/>
+  <!-- Ombre du volet -->
+  <circle cx="50" cy="52" r="46.5" fill="#000000" fill-opacity="0.35"/>
+  <!-- Volet blanc -->
+  <circle cx="50" cy="49.5" r="46.5" fill="url(#flap)"/>
+  <circle cx="50" cy="49.5" r="46.5" fill="none" stroke="#C4C8CC" stroke-width="1.2"/>
+  <!-- Reflet -->
+  <path d="M22 34 A32 32 0 0 1 60 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-opacity="0.9"/>
+</svg>

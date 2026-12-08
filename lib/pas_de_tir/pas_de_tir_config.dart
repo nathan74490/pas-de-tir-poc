@@ -53,11 +53,11 @@ class PasDeTirConfig {
 
   static const standard = PasDeTirConfig();
 
-  /// En AR, seule la visée compte : pas de respiration. Comme au gyroscope,
-  /// le réticule suit le téléphone avec un léger tremblement (3 à 7 px).
-  static const ar = PasDeTirConfig(maxSway: 7, minSway: 3, breathing: false);
+  /// En AR, seule la visée compte : pas de respiration, et aucune
+  /// oscillation : le réticule suit exactement le téléphone.
+  static const ar = PasDeTirConfig(maxSway: 0, minSway: 0, breathing: false);
 
-  /// Au gyroscope, seule la visée compte : pas de respiration. Le réticule
-  /// suit le téléphone avec un léger tremblement (3 à 7 px) pour corser la visée.
-  static const gyro = PasDeTirConfig(maxSway: 7, minSway: 3, breathing: false);
+  /// Au gyroscope, seule la visée compte : pas de respiration, et aucune
+  /// oscillation : le réticule suit exactement le téléphone.
+  static const gyro = PasDeTirConfig(maxSway: 0, minSway: 0, breathing: false);
 }

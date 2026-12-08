@@ -38,6 +38,10 @@ class _ArSessionScreenState extends State<ArSessionScreen>
   /// Taille logique dans laquelle la plaque est dessinée avant la perspective.
   static const _plate = PlateGeometry(240);
 
+  /// Pieds de la plaque : 80 cm pour une plaque de 2,6 m (voir ArCoreView.kt),
+  /// dans le même plan que la plaque donc projetés par la même homographie.
+  static const _legHeight = 240 * 0.8 / 2.6;
+
   late final Ticker _ticker;
   StreamSubscription<ArFrame>? _frames;
   ArFrame? _frame;
@@ -218,6 +222,7 @@ class _ArSessionScreenState extends State<ArSessionScreen>
                       geometry: _plate,
                       shots: s?.shots ?? const [],
                       impactOn: hitFeedback ? s.shots.length - 1 : null,
+                      legHeight: _legHeight,
                     ),
                   ),
                 ),

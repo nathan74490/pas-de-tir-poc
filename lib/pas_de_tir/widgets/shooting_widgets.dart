@@ -11,8 +11,9 @@ import '../shooting_session.dart';
 /// Assets exportés de la maquette Figma « Shooting range (biathlon) ».
 abstract final class PdtAssets {
   static const _dir = 'assets/images/pas_de_tir';
-  static const target = '$_dir/target.png';
-  static const targetHit = '$_dir/target_hit.svg';
+  // Cibles de biathlon dessinées par Mathieu.
+  static const target = '$_dir/biathlon_target.svg';
+  static const targetHit = '$_dir/biathlon_target_hit.svg';
   static const targetMissDisc = '$_dir/target_miss_disc.svg';
   static const targetMissX = '$_dir/target_miss_x.svg';
   static const targetMissDot = '$_dir/target_miss_dot.svg';
@@ -58,38 +59,53 @@ class DropIcon extends StatelessWidget {
 
 // ───────────────────────────── Cibles ─────────────────────────────
 
-/// Géométrie de la rangée de cibles, en coordonnées locales. Référence
-/// maquette pour 5 cibles : 356 × 84, cibles de 60 espacées de 8, marge 12.
+/// Géométrie de la plaque de biathlon (design de Mathieu), en coordonnées
+/// locales à la plaque : châssis sombre, face blanche percée des cibles et
+/// bandeau numéroté en bas.
 class PlateGeometry {
   const PlateGeometry(this.width, {this.targetCount = 5});
 
   final double width;
   final int targetCount;
 
-  double get _refWidth => 24.0 + 68.0 * targetCount - 8;
-  double get _s => width / _refWidth;
+  /// Proportions de référence d'une plaque de 5 cibles ; l'espacement
+  /// s'adapte s'il y a un autre nombre de cibles.
+  double get height => width * 0.286;
+  double get targetRadius => width * 0.068;
+  double get targetSize => targetRadius * 2;
+  double get _first => width * 0.122;
+  double get _step => targetCount > 1 ? (width - 2 * _first) / (targetCount - 1) : 0;
 
-  double get height => 84 * _s;
-  double get targetSize => 60 * _s;
-  double get targetRadius => targetSize / 2;
-
-  Offset targetCenter(int i) => Offset((12 + 30 + 68 * i) * _s, 42 * _s);
+  Offset targetCenter(int i) =>
+      Offset(targetCount > 1 ? _first + _step * i : width / 2, height * 0.40);
+  Offset numberCenter(int i) => Offset(targetCenter(i).dx, height * 0.80);
 
   /// Taille du viseur (140 pour des cibles de 60 sur la maquette).
   double get reticleSize => targetSize * 140 / 60;
 }
 
-/// Rangée de cibles. Une cible touchée devient un disque cyan coché, une
-/// cible ratée un disque gris barré avec l'impact orange.
+/// Plaque de biathlon : face blanche percée de cibles noires numérotées.
+/// Une cible touchée est masquée par son volet blanc, une cible ratée reste
+/// noire avec un impact orange.
 class TargetPlate extends StatelessWidget {
-  const TargetPlate({super.key, required this.geometry, required this.shots, this.impactOn});
+  const TargetPlate({
+    super.key,
+    required this.geometry,
+    required this.shots,
+    this.impactOn,
+    this.legHeight = 0,
+  });
 
   final PlateGeometry geometry;
   final List<ShotOutcome> shots;
 
-  /// Cible touchée à l'instant (retour de tir) : affichée assombrie sous le
+  /// Cible touchée à l'instant (retour de tir) : affichée en orange sous le
   /// viseur avant de passer en « touchée ».
   final int? impactOn;
+
+  /// Hauteur des pieds sous la plaque (plaque virtuelle AR), 0 sans pieds.
+  /// Ils débordent sous le widget, dont la taille reste celle de la plaque.
+  final double legHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +116,13 @@ class TargetPlate extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            width: g.width,
+            height: g.height + legHeight,
+            child: CustomPaint(painter: _PlatePainter(g, legHeight)),
+          ),
           for (var i = 0; i < g.targetCount; i++)
             Positioned(
               left: g.targetCenter(i).dx - g.targetRadius,
@@ -119,8 +142,91 @@ class TargetPlate extends StatelessWidget {
   }
 }
 
+class _PlatePainter extends CustomPainter {
+  _PlatePainter(this.g, this.legHeight);
+
+  final PlateGeometry g;
+  final double legHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (legHeight > 0) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(g.width / 2, g.height + legHeight),
+          width: g.width * 0.9,
+          height: math.max(4.0, g.width * 0.023),
+        ),
+        Paint()
+          ..color = const Color(0x55000000)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, math.max(2.0, g.width * 0.013)),
+      );
+      final legPaint = Paint()..color = const Color(0xFF4A4A4A);
+      final legWidth = math.max(2.0, g.width * 0.012);
+      for (final x in [g.width * 0.08, g.width * 0.9]) {
+        canvas.drawRect(Rect.fromLTWH(x, g.height - 4, legWidth, legHeight + 4), legPaint);
+      }
+    }
+
+    // Châssis métallique sombre.
+    final plate = RRect.fromRectAndRadius(Offset.zero & Size(g.width, g.height), Radius.circular(g.width * 0.017));
+    canvas.drawRRect(
+      plate.shift(Offset(0, g.width * 0.01)),
+      Paint()
+        ..color = const Color(0x33000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, math.max(2.0, g.width * 0.017)),
+    );
+    canvas.drawRRect(plate, Paint()..color = const Color(0xFF1E1F21));
+
+    // Face blanche dans laquelle sont découpées les cibles.
+    final r = g.targetRadius;
+    final cy = g.targetCenter(0).dy;
+    final face = RRect.fromLTRBR(
+      g.width * 0.025,
+      cy - r * 1.35,
+      g.width * 0.975,
+      cy + r * 1.35,
+      Radius.circular(r * 0.25),
+    );
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFAFAF7), Color(0xFFE6E7E3)],
+        ).createShader(face.outerRect),
+    );
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..color = const Color(0x22000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+
+    // Numéros des cibles, sur le bandeau sombre du bas.
+    for (var i = 0; i < g.targetCount; i++) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '${i + 1}',
+          style: TextStyle(color: const Color(0xFFE0E0E0), fontSize: g.width * 0.036, fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, g.numberCenter(i) - Offset(tp.width / 2, tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlatePainter old) =>
+      old.g.width != g.width || old.g.targetCount != g.targetCount || old.legHeight != legHeight;
+}
+
 enum TargetState { pending, impact, hit, miss }
 
+/// Une cible de la plaque (SVG de Mathieu) : noire tant qu'elle n'est pas
+/// touchée, masquée par le volet blanc une fois touchée.
 class TargetFace extends StatelessWidget {
   const TargetFace({super.key, required this.size, required this.state});
   final double size;
@@ -128,49 +234,35 @@ class TargetFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final black = SvgPicture.asset(PdtAssets.target, width: size, height: size);
     return SizedBox.square(
       dimension: size,
       child: switch (state) {
-        TargetState.pending || TargetState.impact => _image(darken: state == TargetState.impact),
+        TargetState.pending => black,
         TargetState.hit => SvgPicture.asset(PdtAssets.targetHit, width: size, height: size),
+        // Retour de tir réussi : la cible s'éclaire en orange sous le viseur
+        // avant que le volet blanc ne la masque.
+        TargetState.impact => Stack(
+          children: [
+            black,
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: AlpColors.orange.withValues(alpha: 0.45)),
+              ),
+            ),
+          ],
+        ),
+        // Cible ratée : elle reste noire, marquée d'un impact orange.
         TargetState.miss => Stack(
-          clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            SvgPicture.asset(PdtAssets.targetMissDisc, width: size, height: size),
-            SvgPicture.asset(PdtAssets.targetMissX, width: size * 0.291, height: size * 0.291),
-            Positioned(
-              bottom: -size * 0.073,
-              child: SvgPicture.asset(PdtAssets.targetMissDot, width: size * 0.24, height: size * 0.24),
-            ),
+            black,
+            SvgPicture.asset(PdtAssets.targetMissDot, width: size * 0.22, height: size * 0.22),
           ],
         ),
       },
     );
   }
-
-  /// L'image de la maquette inclut une ombre : elle est agrandie à 110 % et
-  /// décalée, comme dans Figma.
-  Widget _image({required bool darken}) => ClipRect(
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: -size * 0.0484,
-          top: -size * 0.0419,
-          width: size * 1.1032,
-          height: size * 1.1032,
-          child: Image.asset(PdtAssets.target, filterQuality: FilterQuality.medium),
-        ),
-        if (darken)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF3A1A0A).withValues(alpha: 0.55)),
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 /// Viseur (Phosphor GpsFix). [pulse] : progression 0→1 de l'anneau qui

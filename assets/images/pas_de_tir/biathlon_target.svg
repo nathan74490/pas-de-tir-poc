@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Cible de biathlon non touchée : disque noir mat découpé dans la face
+       blanche de la plaque. Le cercle occupe tout le viewBox (rayon = 50). -->
+  <defs>
+    <radialGradient id="hole" cx="50%" cy="56%" r="55%">
+      <stop offset="0" stop-color="#1E1E1E"/>
+      <stop offset="0.7" stop-color="#111111"/>
+      <stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <linearGradient id="innerShadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Biseau de la découpe -->
+  <circle cx="50" cy="50" r="50" fill="#9A9A9A"/>
+  <circle cx="50" cy="50" r="48.5" fill="#000000"/>
+  <!-- Fond noir mat -->
+  <circle cx="50" cy="50" r="47.5" fill="url(#hole)"/>
+  <!-- Ombre portée par le haut de la découpe -->
+  <circle cx="50" cy="50" r="47.5" fill="url(#innerShadow)"/>
+</svg>

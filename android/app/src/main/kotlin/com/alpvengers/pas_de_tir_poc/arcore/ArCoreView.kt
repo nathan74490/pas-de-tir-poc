@@ -289,8 +289,8 @@ class ArCoreView(private val activity: Activity) : PlatformView, GLSurfaceView.R
         val rx = f[2]
         val rz = -f[0]
         val w = PLATE_WIDTH
-        // Même ratio que la rangée de cibles dessinée côté Flutter (PlateGeometry : 84/356).
-        val h = PLATE_WIDTH * 84f / 356f
+        // Même ratio que la plaque dessinée côté Flutter (PlateGeometry : 0,286).
+        val h = PLATE_WIDTH * 0.286f
         val cy = ground[1] + LEG_HEIGHT + h / 2
         fun point(dx: Float, y: Float) = floatArrayOf(ground[0] + rx * dx, y, ground[2] + rz * dx)
 
